@@ -59,6 +59,26 @@ export function pressureColor(value, max = 4095) {
   return `hsl(${hue}, 72%, 46%)`;
 }
 
+// Lista lateral del mapa de presión: pequeña tabla con una fila por sensor
+// (color · nombre · clave · lectura actual · barra baja→alta). Devuelve un
+// mapa { key: { value, thumb } } para que la vista actualice los valores en vivo.
+export function renderPressureSensorList(container, sensors) {
+  const rows = {};
+  for (const z of sensors) {
+    const value = el('span', { class: 'sensor-list__value', text: '—' });
+    const thumb = el('span', { class: 'sensor-list__thumb' });
+    const bar = el('span', { class: 'sensor-list__bar' }, thumb);
+    container.appendChild(el('div', { class: 'sensor-list__row' },
+      el('span', { class: 'sensor-list__dot', style: `background:${z.color}` }),
+      el('span', { class: 'sensor-list__name', text: z.name }),
+      el('code', { text: z.key }),
+      value,
+      bar));
+    rows[z.key] = { value, thumb };
+  }
+  return rows;
+}
+
 export function readingTimeLabel(ms) {
   if (!ms) return '';
   const d = new Date(ms);

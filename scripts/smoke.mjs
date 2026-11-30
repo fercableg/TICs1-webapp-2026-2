@@ -34,6 +34,7 @@ import * as mockData from '../webapp/js/services/mockData.js';
 import * as apiClient from '../webapp/js/services/apiClient.js';
 import * as poller from '../webapp/js/services/poller.js';
 import * as navbar from '../webapp/js/components/navbar.js';
+import * as icons from '../webapp/js/core/icons.js';
 import * as helpers from '../webapp/js/views/helpers.js';
 import * as settingsForm from '../webapp/js/views/settingsForm.js';
 import * as authCard from '../webapp/js/views/authCard.js';
@@ -50,6 +51,7 @@ import * as vApis from '../webapp/js/views/apis.js';
 import * as vManual from '../webapp/js/views/manual.js';
 import * as vContact from '../webapp/js/views/contact.js';
 import * as vAbout from '../webapp/js/views/about.js';
+import * as vSettings from '../webapp/js/views/settings.js';
 
 // El smoke test ejercita SIEMPRE el backend simulado a través de apiClient, para
 // poder correr offline en CI sin depender del flag desplegado en config.js
@@ -58,10 +60,10 @@ CONFIG.USE_MOCK_DATA = true;
 
 const IMPORTED = [
   'config', 'utils', 'dom', 'store', 'ui', 'chart', 'theme', 'auth',
-  'mockData', 'apiClient', 'poller', 'navbar', 'helpers', 'settingsForm',
+  'mockData', 'apiClient', 'poller', 'navbar', 'icons', 'helpers', 'settingsForm',
   'authCard', 'landing', 'login', 'registro', 'profile', 'dashboard',
   'monitoreo', 'positions', 'alerts', 'history', 'apis', 'manual',
-  'contact', 'about',
+  'contact', 'about', 'settings',
 ];
 
 // --- Test harness -------------------------------------------------------------
@@ -95,11 +97,12 @@ console.log('Smoke test — Monitoreo de Colchón Inteligente\n');
 
 console.log(`[1] Module imports (${IMPORTED.length})`);
 check(`all ${IMPORTED.length} modules imported`, () => {
-  assert.ok(IMPORTED.length === 28, 'expected 28 modules');
+  assert.ok(IMPORTED.length === 30, 'expected 30 modules');
   assert.equal(typeof CONFIG, 'object');
   assert.equal(typeof vDashboard.init, 'function');
   assert.equal(typeof vMonitoreo.init, 'function');
   assert.equal(typeof vApis.init, 'function');
+  assert.equal(typeof vSettings.init, 'function');
 });
 
 console.log('\n[2] config');
@@ -276,6 +279,14 @@ await checkAsync('updateSettings persists and clamps', async () => {
   assert.equal(updated.sample_rate_s, 7);
   const bad = await apiClient.updateSettings('esp32-001', { empty_bed_min_weight: -5 });
   assert.ok(bad.empty_bed_min_weight >= 1, 'negative threshold not clamped');
+});
+await checkAsync('updateDevice persists alarm state and clears it', async () => {
+  const on = await apiClient.updateDevice('esp32-001', { alarm_active: true, alarm_type: 'stationary' });
+  assert.equal(on.alarm_active, true);
+  assert.equal(on.alarm_type, 'stationary');
+  const off = await apiClient.updateDevice('esp32-001', { alarm_active: false, alarm_type: null });
+  assert.equal(off.alarm_active, false);
+  assert.equal(off.alarm_type, null);
 });
 await checkAsync('unknown device id throws', async () => {
   let threw = false;

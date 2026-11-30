@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="description" content="Configuración de umbrales, alertas y transmisión del dispositivo (solo administrador)." />
+  <title>Ajustes · Monitoreo de Colchón Inteligente</title>
+  <script src="js/theme-init.js"></script>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/views.css" />
+</head>
+<body data-view="settings">
+  <div id="navbar-root"></div>
+
+  <main id="view-root" class="view-root">
+    <div class="page page--narrow">
+      <div class="page-header">
+        <h1>Ajustes</h1>
+        <p class="page-subtitle">Umbrales, detección de alertas y transmisión. Los cambios se aplican al instante, sin reflashear el ESP32.</p>
+      </div>
+
+      <section class="card">
+        <header class="card__header"><h2>Configuración del dispositivo</h2></header>
+        <div class="card__body">
+          <div id="settings-form"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <noscript>
+    <p class="noscript">Esta aplicación requiere JavaScript para funcionar. Habilítalo y recarga la página.</p>
+  </noscript>
+
+  <script type="module" src="js/app-shell.js"></script>
+  <script type="module" src="js/page.js"></script>
+</body>
+</html>

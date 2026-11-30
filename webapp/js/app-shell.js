@@ -15,11 +15,15 @@ import { $ } from './core/dom.js';
 import { initTheme } from './services/theme.js';
 import { initUI } from './core/ui.js';
 import { renderNavbar } from './components/navbar.js';
-import { getSession } from './services/auth.js';
+import { getSession, isAdmin } from './services/auth.js';
 import { setState } from './services/store.js';
 import { startPoller } from './services/poller.js';
 
 const PUBLIC_VIEWS = new Set(['landing', 'login', 'registro']);
+
+// Vistas restringidas a administradores: si una cuenta cliente intenta entrar,
+// se la redirige al panel (sin exponer la configuración del dispositivo).
+const ADMIN_VIEWS = new Set(['settings']);
 
 function currentView() {
   return document.body.dataset.view || 'landing';
@@ -41,7 +45,12 @@ if (!session && !PUBLIC_VIEWS.has(view)) {
   go('login.html');
 } else if (session && (view === 'login' || view === 'registro')) {
   go('dashboard.html');
+} else if (session && ADMIN_VIEWS.has(view) && !isAdmin(session)) {
+  go('dashboard.html');
 } else {
+  // Todas las vistas (incluida la landing) comparten la topbar (marca + tema +
+  // acceso/perfil) y, con sesión, el sidebar izquierdo con la navegación por
+  // vista. La navbar decide sola qué botones mostrar según haya o no sesión.
   renderNavbar($('#navbar-root'));
 
   // Los datos en vivo se re-hidratan en cada página protegida al cargar.

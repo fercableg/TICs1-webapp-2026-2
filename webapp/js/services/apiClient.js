@@ -26,7 +26,7 @@ const REQUEST_TIMEOUT_MS = 8000;
 // Date.now(), timeAgo(), etiquetas de gráficos). Estos helpers convierten en la
 // frontera de apiClient para que el resto del código no vea ISO ni envíe
 // números crudos a PostgREST.
-const TS_FIELDS = ['ts', 'timestamp', 'last_seen', 'ack_ts', 'updated_at'];
+const TS_FIELDS = ['ts', 'timestamp', 'last_seen', 'ack_ts', 'updated_at', 'alarm_ts'];
 
 function toEpochMs(value) {
   if (value == null) return value;
@@ -123,6 +123,22 @@ export async function listDevices() {
     return mock.listDevices();
   }
   return supabaseFetch('devices', { query: 'select=*&order=last_seen.desc' });
+}
+
+// Actualiza el estado de un dispositivo (p. ej. alarm_active/alarm_type del
+// buzzer+LED). Lo usan el ESP32 (vía PATCH directo) y la web al confirmar una
+// alerta para apagar el indicador de alarma.
+export async function updateDevice(deviceId, patch) {
+  if (CONFIG.USE_MOCK_DATA) {
+    await mockLatency();
+    return mock.updateDevice(deviceId, patch);
+  }
+  const rows = await supabaseFetch('devices', {
+    method: 'PATCH',
+    query: `id=eq.${encodeURIComponent(deviceId)}`,
+    body: patch,
+  });
+  return rows?.[0] ?? null;
 }
 
 // ---------------------------------------------------------------------------

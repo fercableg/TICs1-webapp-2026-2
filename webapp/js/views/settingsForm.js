@@ -50,6 +50,9 @@ export function renderSettingsForm() {
   const sampleRate = numberField('sample_rate_s', 'Frecuencia de muestreo (s)', { min: 1, max: 60, hint: 'Intervalo entre lecturas de los sensores.' });
   const txInterval = numberField('tx_interval_s', 'Intervalo de transmisión (s)', { min: 1, max: 3600, hint: 'Cada cuánto el ESP32 envía una lectura al servidor.' });
 
+  // Resumen de errores de validación (inline, junto a las acciones; accesible).
+  const errorBox = el('div', { class: 'form-error', role: 'alert', tabindex: '-1', hidden: true });
+
   const form = el('form', {
     class: 'settings-form',
     onsubmit: (e) => {
@@ -69,6 +72,7 @@ export function renderSettingsForm() {
   el('fieldset', {},
     el('legend', { text: 'Muestreo y transmisión' }),
     el('div', { class: 'form-grid' }, sampleRate, txInterval)),
+  errorBox,
   el('div', { class: 'form-actions' },
     el('button', { class: 'btn btn--primary', type: 'submit', text: 'Guardar cambios' }),
     el('button', { class: 'btn btn--ghost', type: 'button', text: 'Restablecer', onclick: load })),
@@ -100,9 +104,22 @@ export function renderSettingsForm() {
     }
   }
 
+  function showError(msg) {
+    errorBox.textContent = msg;
+    errorBox.hidden = false;
+    errorBox.focus();
+  }
+
+  function clearError() {
+    errorBox.hidden = true;
+    errorBox.textContent = '';
+  }
+
   async function save() {
     const deviceId = getState().deviceId;
     if (!deviceId) return;
+
+    clearError();
 
     const nums = {
       patient_weight_kg: readNumber('patient_weight'),
@@ -117,11 +134,11 @@ export function renderSettingsForm() {
     };
     const invalid = Object.entries(nums).find(([, v]) => v == null || v <= 0);
     if (invalid) {
-      toast(`Valor inválido en «${invalid[0]}»: debe ser un número mayor que cero.`, 'error');
+      showError(`Valor inválido en «${invalid[0]}»: debe ser un número mayor que cero.`);
       return;
     }
     if (nums.side_diff_pct > 100) {
-      toast('La diferencia lateral (%) no puede superar 100.', 'error');
+      showError('La diferencia lateral (%) no puede superar 100.');
       return;
     }
 
@@ -133,9 +150,10 @@ export function renderSettingsForm() {
     try {
       const updated = await api.updateSettings(deviceId, patch);
       setState({ settings: updated });
+      clearError();
       toast('Configuración guardada correctamente.', 'success');
     } catch (err) {
-      toast(`No se pudo guardar: ${err.message}`, 'error');
+      showError(`No se pudo guardar: ${err.message}`);
     }
   }
 

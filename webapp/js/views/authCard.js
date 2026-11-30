@@ -10,19 +10,14 @@
 import { el } from '../core/dom.js';
 import { login, register } from '../services/auth.js';
 import { setState } from '../services/store.js';
-import { CONFIG } from '../config.js';
 import * as poller from '../services/poller.js';
 import { toast } from '../core/ui.js';
 
 // Último usuario registrado, para prellenar el campo de login tras crear cuenta.
 let lastRegisteredUsername = null;
 
-function brand() {
-  return el('div', { class: 'login-card__brand' },
-    el('span', { class: 'login-card__logo', 'aria-hidden': 'true', text: '🛏️' }),
-    el('h1', { text: CONFIG.APP_BRAND }),
-    el('p', { text: CONFIG.APP_NAME }));
-}
+// Nota: la tarjeta ya no duplica la marca (logo + nombre), que ahora vive en la
+// navbar superior; así login/registro no muestran dos cabeceras.
 
 // Devuelve { node, switchMode }. `mode` inicial: 'login' (por defecto) o
 // 'register'. Los botones "¿No tienes cuenta?" / "¿Ya tienes cuenta?" navegan
@@ -58,7 +53,6 @@ export function authCard({ mode = 'login' } = {}) {
       toast(`Bienvenido/a, ${res.user.name}.`, 'success');
     },
   },
-    brand(),
     el('div', { class: 'field' }, el('label', { for: 'login-user', text: 'Usuario' }), userInput),
     el('div', { class: 'field' }, el('label', { for: 'login-pass', text: 'Contraseña' }), passInput),
     loginError,
@@ -117,7 +111,6 @@ export function authCard({ mode = 'login' } = {}) {
       location.href = 'login.html';
     },
   },
-    brand(),
     el('div', { class: 'field' }, el('label', { for: 'reg-name', text: 'Nombre' }), regNameInput),
     el('div', { class: 'field' }, el('label', { for: 'reg-user', text: 'Usuario' }), regUserInput),
     el('div', { class: 'field' }, el('label', { for: 'reg-email', text: 'Correo' }), regEmailInput),

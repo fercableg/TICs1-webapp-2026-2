@@ -15,9 +15,10 @@ export const CONFIG = {
 
   // Runtime defaults.
   DEFAULT_DEVICE_ID: 'esp32-001',
-  DEFAULT_POLL_INTERVAL_MS: 4000, // 4 s — dashboard polling cadence.
+  DEFAULT_POLL_INTERVAL_MS: 1000, // 1 s — datos lo antes posible.
   CONNECTION_STALE_MS: 15000,     // last-reading age considered "stale".
   HISTORY_PAGE_SIZE: 500,
+  CHART_WINDOW_MS: 300000,        // ventana del eje X en las gráficas (5 min).
 
   // UI — selector de dispositivo (colchón) en la barra superior. Con un único
   // dispositivo desplegado se oculta; actívalo cuando el proyecto escale a
@@ -46,15 +47,18 @@ export const CONFIG = {
 
 // Pressure sensor zones (Fase 2 distribution: 6 FSR406 over bony prominences).
 // `key` maps to the readings fields p1..p6; `x`/`y` are the % position on the
-// bed map (head at top, feet at bottom). Keep in sync with the ESP32 sketch.
-// Side detection compares left (p2 + p5) vs right (p3 + p6).
+// bed map (head at top, feet at bottom). Las coordenadas están alineadas con la
+// silueta corporal del mapa (vista superior de una persona acostada): occipital
+// en la cabeza, escápulas en los hombros, sacro en la espalda baja y talones en
+// los pies. Mantener en sincronía con el sketch ESP32. La detección de lado
+// compara izquierda (p2 + p5) vs derecha (p3 + p6).
 export const SENSORS = [
-  { key: 'p1', name: 'Occipital', x: 50, y: 12 },
-  { key: 'p2', name: 'Escápula izquierda', x: 20, y: 30 },
-  { key: 'p3', name: 'Escápula derecha', x: 80, y: 30 },
-  { key: 'p4', name: 'Sacro', x: 50, y: 52 },
-  { key: 'p5', name: 'Talón izquierdo', x: 20, y: 82 },
-  { key: 'p6', name: 'Talón derecho', x: 80, y: 82 },
+  { key: 'p1', name: 'Occipital', x: 50, y: 7, color: '#2563eb' },
+  { key: 'p2', name: 'Escápula izquierda', x: 33, y: 22, color: '#f59e0b' },
+  { key: 'p3', name: 'Escápula derecha', x: 67, y: 22, color: '#06b6d4' },
+  { key: 'p4', name: 'Sacro', x: 50, y: 46, color: '#ef4444' },
+  { key: 'p5', name: 'Talón izquierdo', x: 39, y: 89, color: '#8b5cf6' },
+  { key: 'p6', name: 'Talón derecho', x: 61, y: 89, color: '#10b981' },
 ];
 
 export const SENSOR_KEYS = SENSORS.map((s) => s.key); // ['p1' .. 'p6']

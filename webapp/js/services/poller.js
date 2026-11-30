@@ -44,13 +44,13 @@ async function tick() {
     let alerts = [];
     if (st.deviceId) {
       [readings, alerts] = await Promise.all([
-        api.getReadings(st.deviceId, { limit: 200 }),
+        api.getReadings(st.deviceId, { limit: 320 }),
         api.listAlerts(st.deviceId, { ack: false }),
       ]);
     }
     setState({
       lastReading: readings?.[0] ?? null,
-      recentReadings: Array.isArray(readings) ? readings.slice(0, 60) : [],
+      recentReadings: Array.isArray(readings) ? readings.slice(0, 300) : [],
       alerts: Array.isArray(alerts) ? alerts : [],
       devices: Array.isArray(devices) ? devices : st.devices,
       connectionStatus: 'connected',

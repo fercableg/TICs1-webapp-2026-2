@@ -12,6 +12,13 @@
   margin: 0;
 }
 
+/* El atributo `hidden` debe ocultar siempre, incluso a contenedores con
+   `display` explícito (p. ej. .navbar__group es flex y pisaría el `display:none`
+   por defecto del navegador). */
+[hidden] {
+  display: none !important;
+}
+
 html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
@@ -84,6 +91,16 @@ canvas {
 }
 
 /* --- Layout scaffolding --------------------------------------------------- */
+
+/* Con navbar, el cuerpo reserva espacio para la topbar fija; con sesión además
+   reserva el hueco del sidebar izquierdo. La landing no lleva ninguno. */
+body.has-topbar {
+  padding-top: var(--topbar-h);
+}
+
+body.has-sidebar {
+  padding-left: var(--sidebar-w);
+}
 
 .view-root {
   /* Full-bleed wrapper; each view's own container (.page / .login-screen)

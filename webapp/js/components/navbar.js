@@ -1,29 +1,35 @@
 // ============================================================================
-// navbar.js — Encabezado persistente de la app: marca, selector de dispositivo,
-// cambio de tema, estado de conexión en vivo, badge de usuario + salir, y
-// navegación por rol. En MPA los enlaces apuntan a páginas `.html` reales.
+// navbar.js — Navegación persistente de la app, en dos piezas:
+//   • Topbar fija (arriba): marca + tema + acciones. Sin sesión muestra
+//     "Iniciar sesión"/"Registrarse"; con sesión muestra estado de conexión,
+//     badge de perfil y "Salir".
+//   • Sidebar fijo (izquierda, bajo la topbar): navegación vertical por vista
+//     (Panel → Acerca de) con iconos SVG. Solo se monta con sesión.
+// La landing (index.html) no monta navbar: su hero ya incluye los CTA y el tema.
 // ============================================================================
 
 import { CONFIG } from '../config.js';
-import { el, $ } from '../core/dom.js';
+import { el } from '../core/dom.js';
 import { getState, setState, subscribe } from '../services/store.js';
 import { currentTheme, toggleTheme } from '../services/theme.js';
 import { logout, isAdmin } from '../services/auth.js';
 import { timeAgo } from '../core/utils.js';
 import * as poller from '../services/poller.js';
+import { icon } from '../core/icons.js';
 
 const DEVICE_KEY = 'afic.deviceId';
 
 const LINKS = [
-  { file: 'dashboard.html', label: 'Panel', icon: '📊' },
-  { file: 'monitoreo.html', label: 'Monitoreo', icon: '🧭' },
-  { file: 'positions.html', label: 'Posiciones', icon: '🛏️' },
-  { file: 'alerts.html', label: 'Alertas', icon: '🔔' },
-  { file: 'history.html', label: 'Historial', icon: '📈' },
-  { file: 'apis.html', label: 'APIs', icon: '🔌' },
-  { file: 'manual.html', label: 'Manual', icon: '📖' },
-  { file: 'contact.html', label: 'Contacto', icon: '✉️' },
-  { file: 'about.html', label: 'Acerca de', icon: 'ℹ️' },
+  { file: 'dashboard.html', label: 'Panel', icon: 'dashboard' },
+  { file: 'monitoreo.html', label: 'Monitoreo', icon: 'activity' },
+  { file: 'positions.html', label: 'Posiciones', icon: 'positions' },
+  { file: 'alerts.html', label: 'Alertas', icon: 'bell' },
+  { file: 'history.html', label: 'Historial', icon: 'clock' },
+  { file: 'settings.html', label: 'Ajustes', icon: 'settings', adminOnly: true },
+  { file: 'apis.html', label: 'APIs', icon: 'code' },
+  { file: 'manual.html', label: 'Manual', icon: 'book' },
+  { file: 'contact.html', label: 'Contacto', icon: 'mail' },
+  { file: 'about.html', label: 'Acerca de', icon: 'info' },
 ];
 
 function currentPage() {
@@ -39,11 +45,10 @@ function buildBrand() {
   );
 }
 
-// Interruptor de tema (claro/oscuro) con emoji indicador (☀️/🌙). Se monta
-// tanto en la barra de la landing (sin sesión) como en la barra autenticada,
-// de modo que el modo nocturno sea global desde el inicio.
+// Interruptor de tema (claro/oscuro) con emoji indicador (☀️/🌙). Siempre
+// visible en la topbar, de modo que el modo nocturno sea global.
 function buildThemeToggle() {
-  const icon = el('span', { class: 'theme-control__icon', 'aria-hidden': 'true' });
+  const themeIcon = el('span', { class: 'theme-control__icon', 'aria-hidden': 'true' });
   const input = el('input', {
     type: 'checkbox',
     class: 'theme-switch__input',
@@ -57,7 +62,7 @@ function buildThemeToggle() {
   function sync() {
     const dark = currentTheme() === 'dark';
     input.checked = dark;
-    icon.textContent = dark ? '🌙' : '☀️';
+    themeIcon.textContent = dark ? '🌙' : '☀️';
   }
 
   const label = el('label', {
@@ -67,42 +72,51 @@ function buildThemeToggle() {
 
   sync();
 
-  return el('span', { class: 'theme-control' }, label, icon);
+  return el('span', { class: 'theme-control' }, label, themeIcon);
 }
 
 export function renderNavbar(container) {
-  const header = el('header', { class: 'navbar' });
-
-  // --- Barra de la landing (sin sesión): solo acceso y registro --------------
-  const landingBar = el('header', { class: 'navbar' },
-    el('div', { class: 'navbar__top' },
-      buildBrand(),
-      el('div', { class: 'navbar__actions' },
-        buildThemeToggle(),
-        el('a', { class: 'btn btn--ghost btn--sm', href: 'login.html', text: 'Iniciar sesión' }),
-        el('a', { class: 'btn btn--primary btn--sm', href: 'registro.html', text: 'Registrarse' }),
-      ),
-    ),
-  );
-
-  // --- Fila superior ---------------------------------------------------------
   const brand = buildBrand();
+  const themeSwitch = buildThemeToggle();
 
+  // --- Sidebar (solo sesión): navegación vertical --------------------------
+  const nav = el('nav', { class: 'sidebar__nav', id: 'nav-links', 'aria-label': 'Navegación principal' });
+
+  const menuToggle = el('button', {
+    class: 'menu-toggle',
+    type: 'button',
+    'aria-label': 'Abrir menú',
+    'aria-expanded': 'false',
+    'aria-controls': 'nav-links',
+    text: '☰',
+    onclick: () => {
+      const open = sidebar.classList.toggle('open');
+      menuToggle.setAttribute('aria-expanded', String(!!open));
+    },
+  });
+
+  const sidebar = el('aside', { class: 'sidebar' }, nav);
+
+  // --- Topbar: acciones sin sesión -----------------------------------------
+  const loginBtn = el('a', { class: 'btn btn--ghost btn--sm', href: 'login.html', text: 'Iniciar sesión' });
+  const registerBtn = el('a', { class: 'btn btn--primary btn--sm', href: 'registro.html', text: 'Registrarse' });
+  const guestActions = el('div', { class: 'navbar__group' }, loginBtn, registerBtn);
+
+  // --- Topbar: acciones con sesión -----------------------------------------
   const deviceSelect = el('select', {
     id: 'device-select',
     class: 'device-select',
     'aria-label': 'Dispositivo',
     onchange: onDeviceChange,
   });
-
-  const themeSwitch = buildThemeToggle();
+  const deviceSelectWrap = el('div', { class: 'device-select-wrap' },
+    el('label', { class: 'visually-hidden', for: 'device-select', text: 'Dispositivo' }), deviceSelect);
 
   const connDot = el('span', { class: 'conn-dot' });
   const connText = el('span', { class: 'conn-text', text: 'Conectando…' });
   const connStatus = el('div', { class: 'conn-status', id: 'conn-status' }, connDot, connText);
 
   const userBadge = el('a', { class: 'user-badge user-badge--link', id: 'user-badge', href: 'profile.html', title: 'Ver perfil' });
-
   const logoutBtn = el('button', {
     class: 'btn btn--ghost btn--sm',
     type: 'button',
@@ -110,38 +124,21 @@ export function renderNavbar(container) {
     onclick: onLogout,
   });
 
-  const menuToggle = el('button', {
-    class: 'menu-toggle',
-    type: 'button',
-    'aria-label': 'Abrir menú',
-    'aria-expanded': 'false',
-    text: '☰',
-    onclick: () => {
-      const nav = $('#nav-links');
-      const open = nav?.classList.toggle('open');
-      menuToggle.setAttribute('aria-expanded', String(!!open));
-    },
-  });
-
-  const deviceSelectWrap = el('div', { class: 'device-select-wrap' },
-    el('label', { class: 'visually-hidden', for: 'device-select', text: 'Dispositivo' }), deviceSelect);
-
-  const actions = el('div', { class: 'navbar__actions' },
+  const sessionActions = el('div', { class: 'navbar__group' },
     ...(CONFIG.SHOW_DEVICE_SELECTOR ? [deviceSelectWrap] : []),
-    themeSwitch,
     connStatus,
     userBadge,
     logoutBtn,
-    menuToggle,
   );
 
-  const topRow = el('div', { class: 'navbar__top' }, brand, actions);
+  const actions = el('div', { class: 'navbar__actions' }, themeSwitch, guestActions, sessionActions);
 
-  // --- Enlaces de navegación ------------------------------------------------
-  const nav = el('nav', { class: 'navbar__nav', id: 'nav-links', 'aria-label': 'Navegación principal' });
+  const topbar = el('header', { class: 'topbar' },
+    el('div', { class: 'topbar__inner' }, menuToggle, brand, actions),
+  );
 
-  header.append(topRow, nav);
-  container.replaceChildren(landingBar, header);
+  container.replaceChildren(topbar, sidebar);
+  document.body.classList.add('has-topbar');
 
   // --- Actualizaciones por estado -------------------------------------------
   let ticker = null;
@@ -154,7 +151,7 @@ export function renderNavbar(container) {
           class: 'nav-link',
           href: l.file,
           'data-nav': '',
-        }, el('span', { class: 'nav-link__icon', 'aria-hidden': 'true', text: l.icon }), el('span', { text: l.label })),
+        }, icon(l.icon), el('span', { class: 'nav-link__label', text: l.label })),
       ),
     );
     updateActiveLink();
@@ -220,8 +217,10 @@ export function renderNavbar(container) {
   }
 
   function renderVisibility(user) {
-    landingBar.hidden = !!user;
-    header.hidden = !user;
+    guestActions.hidden = !!user;
+    sessionActions.hidden = !user;
+    sidebar.hidden = !user;
+    document.body.classList.toggle('has-sidebar', !!user);
   }
 
   function onStore(state, patch) {

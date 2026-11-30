@@ -25,6 +25,33 @@
 
       <div id="monitoreo-empty" class="status-banner status-banner--info" hidden>Cama vacía: presión total bajo el umbral.</div>
 
+      <section class="card" id="pressure-map-card">
+        <header class="card__header"><h2>Mapa de presión</h2></header>
+        <div class="card__body">
+          <p class="muted">Distribución de presión actual sobre el colchón (cabecera arriba, pies abajo). Postura detectada: <strong id="map-posture-label">—</strong></p>
+          <div class="bed-map">
+            <div class="bed-map__left">
+              <span class="bed-map__edge bed-map__edge--head">Cabecera</span>
+              <div class="bed-map__body" id="bed-map-body">
+                <svg class="bed-map__figure" viewBox="0 0 200 350" aria-hidden="true">
+                  <circle cx="100" cy="24" r="18"></circle>
+                  <rect x="62" y="46" width="76" height="126" rx="14"></rect>
+                  <rect x="66" y="178" width="22" height="146" rx="11"></rect>
+                  <rect x="112" y="178" width="22" height="146" rx="11"></rect>
+                </svg>
+              </div>
+              <span class="bed-map__edge bed-map__edge--feet">Pies</span>
+              <div class="legend" aria-hidden="true">
+                <span class="legend__label">Baja presión</span>
+                <span class="legend__bar"></span>
+                <span class="legend__label">Alta presión</span>
+              </div>
+            </div>
+            <div class="bed-map__sensors" id="monitoreo-sensor-list"></div>
+          </div>
+        </div>
+      </section>
+
       <section class="card">
         <header class="card__header"><h2>Lecturas por sensor</h2></header>
         <div class="card__body">
@@ -33,14 +60,6 @@
       </section>
 
       <p class="muted">Cada gráfica muestra la evolución reciente de un sensor. Los valores corresponden a lecturas relativas del conversor ADC (0–4095); no son mediciones clínicas de presión tisular.</p>
-
-      <section class="card" id="monitoreo-settings" hidden>
-        <header class="card__header"><h2>Configuración en tiempo real</h2></header>
-        <div class="card__body">
-          <p class="muted">Ajusta umbrales, detección de alertas y muestreo sin pasar por el Arduino IDE. Los cambios se aplican al instante.</p>
-          <div id="monitoreo-settings-form"></div>
-        </div>
-      </section>
     </div>
   </main>
 

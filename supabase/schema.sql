@@ -17,12 +17,23 @@
 -- ---------------------------------------------------------------------------
 
 create table if not exists public.devices (
-  id        text primary key,
-  name      text not null default '',
-  last_seen timestamptz,
-  online    boolean not null default false,
-  empty     boolean not null default false
+  id           text primary key,
+  name         text not null default '',
+  last_seen    timestamptz,
+  online       boolean not null default false,
+  empty        boolean not null default false,
+  -- Estado de los actuadores locales (buzzer + LED). Lo escribe el ESP32 al
+  -- activar/resolver una alerta y lo limpia la web al confirmar (ACK).
+  alarm_active boolean not null default false,
+  alarm_type   text,          -- 'empty_bed' | 'stationary' | 'temp_variation' | null
+  alarm_ts     timestamptz
 );
+
+-- Migración para bases que ya existían antes de añadir los actuadores:
+-- añade las columnas de alarma sin tocar los datos (idempotente).
+alter table public.devices add column if not exists alarm_active boolean not null default false;
+alter table public.devices add column if not exists alarm_type   text;
+alter table public.devices add column if not exists alarm_ts     timestamptz;
 
 create table if not exists public.readings (
   id        bigint generated always as identity primary key,
@@ -123,14 +134,29 @@ alter table public.position_events enable row level security;
 alter table public.alerts         enable row level security;
 alter table public.settings       enable row level security;
 
+-- Cada política se crea con DROP previo para que re-ejecutar este archivo
+-- sea idempotente (no falle con "policy ... already exists").
+drop policy if exists "anon select devices"         on public.devices;
 create policy "anon select devices"         on public.devices        for select to anon using (true);
+drop policy if exists "anon update devices"         on public.devices;
+create policy "anon update devices"         on public.devices        for update to anon using (true);
+drop policy if exists "anon select readings"        on public.readings;
 create policy "anon select readings"        on public.readings       for select to anon using (true);
+drop policy if exists "anon insert readings"        on public.readings;
 create policy "anon insert readings"        on public.readings       for insert to anon with check (true);
+drop policy if exists "anon select position_events" on public.position_events;
 create policy "anon select position_events" on public.position_events for select to anon using (true);
+drop policy if exists "anon insert position_events" on public.position_events;
 create policy "anon insert position_events" on public.position_events for insert to anon with check (true);
+drop policy if exists "anon select alerts"          on public.alerts;
 create policy "anon select alerts"          on public.alerts         for select to anon using (true);
+drop policy if exists "anon insert alerts"          on public.alerts;
 create policy "anon insert alerts"          on public.alerts         for insert to anon with check (true);
+drop policy if exists "anon update alerts"          on public.alerts;
 create policy "anon update alerts"          on public.alerts         for update to anon using (true);
+drop policy if exists "anon select settings"        on public.settings;
 create policy "anon select settings"        on public.settings       for select to anon using (true);
+drop policy if exists "anon insert settings"        on public.settings;
 create policy "anon insert settings"        on public.settings       for insert to anon with check (true);
+drop policy if exists "anon update settings"        on public.settings;
 create policy "anon update settings"        on public.settings       for update to anon using (true);

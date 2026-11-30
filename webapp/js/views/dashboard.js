@@ -6,11 +6,11 @@
 
 import { el } from '../core/dom.js';
 import { getState, subscribe } from '../services/store.js';
-import { CONFIG, POSTURES } from '../config.js';
+import { CONFIG, SENSORS, POSTURES } from '../config.js';
 import { LineChart, cssVar } from '../core/chart.js';
 import { timeAgo, totalPressure, safeNum } from '../core/utils.js';
-import { severityBadge, readingTimeLabel, emptyState } from './helpers.js';
-import * as poller from '../services/poller.js';
+import { severityBadge, readingTimeLabel, emptyState, pressureColor, renderPressureSensorList } from './helpers.js';
+import { isAdmin } from '../services/auth.js';
 
 export function init(root) {
   const postureBadge = root.querySelector('#dash-posture');
@@ -20,23 +20,44 @@ export function init(root) {
   const seenValue = root.querySelector('#dash-seen');
   const statusBanner = root.querySelector('#dash-status');
   const alertList = root.querySelector('#dash-alerts');
-  const pollSelect = root.querySelector('#dash-poll');
   const pressureCanvas = root.querySelector('#dash-pressure');
   const tempCanvas = root.querySelector('#dash-temp-chart');
   const humCanvas = root.querySelector('#dash-hum-chart');
+  const mapBody = root.querySelector('#dash-bed-map-body');
+  const mapPosture = root.querySelector('#dash-map-posture');
+  const sensorList = root.querySelector('#dash-sensor-list');
 
-  pollSelect.addEventListener('change', (e) => poller.setIntervalMs(Number(e.target.value) * 1000));
+  // Mapa de presión: 6 celdas posicionadas por SENSORS[].x/y (%).
+  const mapCells = {};
+  for (const z of SENSORS) {
+    const value = el('span', { class: 'bed-cell__value', text: '—' });
+    const cell = el('div', {
+      class: 'bed-cell',
+      'data-map': '',
+      style: `left:${z.x}%;top:${z.y}%`,
+      title: z.name,
+    },
+      el('span', { class: 'bed-cell__key', text: z.key }),
+      value);
+    mapCells[z.key] = { cell, value };
+    mapBody.appendChild(cell);
+  }
+
+  // Lista lateral: lectura + barra baja→alta por sensor.
+  const sensorRows = renderPressureSensorList(sensorList, SENSORS);
+
+  // Dashboard simplificado para clientes: oculta los gráficos climáticos extra
+  // (el resumen + presión + alertas sigue visible).
+  const isAdminUser = isAdmin(getState().user);
+  if (!isAdminUser) {
+    root.querySelector('#dash-climate-grid')?.setAttribute('hidden', '');
+  }
 
   const charts = [
     new LineChart(pressureCanvas, { height: 220 }),
     new LineChart(tempCanvas, { height: 150 }),
     new LineChart(humCanvas, { height: 150 }),
   ];
-
-  // Reflejar el intervalo de sondeo actual en el select (por defecto 4 s).
-  const currentMs = getState().pollIntervalMs || CONFIG.DEFAULT_POLL_INTERVAL_MS;
-  const currentSec = Math.round(currentMs / 1000);
-  if ([2, 3, 4, 5, 10].includes(currentSec)) pollSelect.value = String(currentSec);
 
   function refresh() {
     const st = getState();
@@ -77,6 +98,21 @@ export function init(root) {
       statusBanner.textContent = banner.text;
     } else {
       statusBanner.hidden = true;
+    }
+
+    // Mapa de presión: postura + celdas coloreadas por valor (atenuadas si cama vacía).
+    mapPosture.textContent = POSTURES[r?.posture] || r?.posture || '—';
+    const bedEmpty = !r || total < threshold;
+    for (const z of SENSORS) {
+      const v = safeNum(r?.[z.key], 0, CONFIG.FIRMWARE.ADC_MAX);
+      const mc = mapCells[z.key];
+      mc.value.textContent = v != null ? String(v) : '—';
+      mc.cell.style.backgroundColor = pressureColor(v ?? 0, CONFIG.FIRMWARE.ADC_MAX);
+      mc.cell.classList.toggle('bed-cell--empty', bedEmpty);
+
+      const row = sensorRows[z.key];
+      row.value.textContent = v != null ? String(v) : '—';
+      row.thumb.style.left = `${((v ?? 0) / CONFIG.FIRMWARE.ADC_MAX) * 100}%`;
     }
 
     // Vista previa de alertas.

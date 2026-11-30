@@ -2,6 +2,11 @@
 // chart.js — Dependency-free canvas line/area chart (multi-series).
 // Theme-aware: reads colors from CSS custom properties so dark/light mode
 // "just works" without re-plumbing options.
+//
+// Optional time-based X axis: if `xWindowMs` is set and the labels are numeric
+// timestamps (epoch ms), points are positioned by their actual time over a
+// fixed window ending at the latest sample, with tick labels every `xTickSec`
+// seconds. Otherwise the X axis is index-based (one tick per data point).
 // ============================================================================
 
 import { el } from './dom.js';
@@ -18,6 +23,8 @@ export class LineChart {
     this.labels = [];
     this.min = null;
     this.max = null;
+    this.xWindowMs = null; // time mode: fixed window (ms) ending at latest sample
+    this.xTickSec = 30;    // time mode: seconds between X-axis labels
     this._tooltip = null;
     this._height = height;
 
@@ -29,11 +36,13 @@ export class LineChart {
     canvas.addEventListener('mouseleave', this._onLeave);
   }
 
-  setData({ labels = [], series = [], min = null, max = null } = {}) {
+  setData({ labels = [], series = [], min = null, max = null, xWindowMs = null, xTickSec = 30 } = {}) {
     this.labels = labels;
     this.series = series;
     this.min = min;
     this.max = max;
+    this.xWindowMs = xWindowMs;
+    this.xTickSec = xTickSec;
     this.draw();
   }
 
@@ -57,9 +66,12 @@ export class LineChart {
   }
 
   _extent() {
+    // Cuando min/max se fijan explícitamente (eje de presión -1..4096), se
+    // respetan al pie de la letra, sin el padding automático de auto-escala.
+    const explicit = this.min != null && this.max != null;
     let lo = this.min != null ? this.min : Infinity;
     let hi = this.max != null ? this.max : -Infinity;
-    if (this.min == null || this.max == null) {
+    if (!explicit) {
       for (const s of this.series) {
         for (const v of s.values) {
           if (!Number.isFinite(v)) continue;
@@ -76,8 +88,21 @@ export class LineChart {
       lo -= 1;
       hi += 1;
     }
+    if (explicit) return { lo, hi };
     const pad = (hi - lo) * 0.08;
     return { lo: lo - pad, hi: hi + pad };
+  }
+
+  _isTimeMode() {
+    return this.xWindowMs != null
+      && this.labels.length > 0
+      && this.labels.every((l) => Number.isFinite(Number(l)));
+  }
+
+  _fmtTime(ms) {
+    const d = new Date(ms);
+    const p = (x) => String(x).padStart(2, '0');
+    return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
   }
 
   draw() {
@@ -121,16 +146,39 @@ export class LineChart {
       return;
     }
 
-    const xAt = (i) => pad.left + (n === 1 ? plotW / 2 : (plotW * i) / (n - 1));
+    const timeMode = this._isTimeMode();
+    const ts = timeMode ? this.labels.map(Number) : null;
+    let xMin = null;
+    let xMax = null;
+
+    let xAt;
+    if (timeMode) {
+      xMax = Math.max(...ts);
+      xMin = xMax - this.xWindowMs;
+      if (xMax <= xMin) xMax = xMin + 1000;
+      xAt = (i) => pad.left + (plotW * (ts[i] - xMin)) / (xMax - xMin);
+    } else {
+      xAt = (i) => pad.left + (n === 1 ? plotW / 2 : (plotW * i) / (n - 1));
+    }
+
     const yAt = (v) => pad.top + plotH - ((v - lo) / (hi - lo)) * plotH;
 
     // X-axis labels.
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
-    const maxTicks = 6;
-    const tickEvery = Math.max(1, Math.ceil(n / maxTicks));
-    for (let i = 0; i < n; i += tickEvery) {
-      ctx.fillText(this.labels[i] ?? '', xAt(i), h - pad.bottom + 6);
+    if (timeMode) {
+      const stepMs = this.xTickSec * 1000;
+      const first = Math.ceil(xMin / stepMs) * stepMs;
+      for (let t = first; t <= xMax; t += stepMs) {
+        const x = pad.left + (plotW * (t - xMin)) / (xMax - xMin);
+        ctx.fillText(this._fmtTime(t), x, h - pad.bottom + 6);
+      }
+    } else {
+      const maxTicks = 6;
+      const tickEvery = Math.max(1, Math.ceil(n / maxTicks));
+      for (let i = 0; i < n; i += tickEvery) {
+        ctx.fillText(this.labels[i] ?? '', xAt(i), h - pad.bottom + 6);
+      }
     }
 
     // Series (line + optional area fill).
@@ -180,14 +228,21 @@ export class LineChart {
       }
     }
 
-    // Cache geometry for hover.
+    // Cache geometry for hover (note: no canvas resizing here — resizing clears
+    // the canvas and would wipe the chart we just painted).
     this._pad = pad;
     this._plotW = plotW;
+    this._w = w;
+    this._h = h;
     this._n = n;
     this._xAt = xAt;
     this._yAt = yAt;
     this._lo = lo;
     this._hi = hi;
+    this._timeMode = timeMode;
+    this._ts = ts;
+    this._xMin = xMin;
+    this._xMax = xMax;
     this._hoverIndex = this._hoverIndex == null ? null : Math.min(this._hoverIndex, n - 1);
     if (this._hoverIndex != null) this._drawCrosshair(this._hoverIndex);
   }
@@ -195,7 +250,6 @@ export class LineChart {
   _drawCrosshair(i) {
     if (!this._n) return;
     const ctx = this.ctx;
-    const { w } = this._size();
     const x = this._xAt(i);
     const gridColor = cssVar('--chart-grid', '#e2e8f0');
     ctx.save();
@@ -204,7 +258,7 @@ export class LineChart {
     ctx.setLineDash([4, 4]);
     ctx.beginPath();
     ctx.moveTo(x, this._pad.top);
-    ctx.lineTo(x, this._pad.top + (this._size().h - this._pad.top - this._pad.bottom));
+    ctx.lineTo(x, this._h - this._pad.bottom);
     ctx.stroke();
     ctx.setLineDash([]);
     for (const s of this.series) {
@@ -220,8 +274,8 @@ export class LineChart {
 
   _fmt(v) {
     const a = Math.abs(v);
-    if (a >= 1000) return String(Math.round(v));
-    if (a >= 100) return v.toFixed(0);
+    if (a >= 100) return String(Math.round(v));
+    if (Number.isInteger(v)) return String(v);
     if (a >= 10) return v.toFixed(1);
     return v.toFixed(2);
   }
@@ -237,8 +291,23 @@ export class LineChart {
     if (!this._n) return;
     const rect = this.canvas.getBoundingClientRect();
     const x = e.clientX - rect.left;
-    let i = Math.round(((x - this._pad.left) / this._plotW) * (this._n - 1));
-    i = Math.max(0, Math.min(this._n - 1, i));
+    let i;
+    if (this._timeMode && this._ts) {
+      const t = this._xMin + ((x - this._pad.left) / this._plotW) * (this._xMax - this._xMin);
+      let best = 0;
+      let bestD = Infinity;
+      for (let k = 0; k < this._n; k++) {
+        const d = Math.abs(this._ts[k] - t);
+        if (d < bestD) {
+          bestD = d;
+          best = k;
+        }
+      }
+      i = best;
+    } else {
+      i = Math.round(((x - this._pad.left) / this._plotW) * (this._n - 1));
+      i = Math.max(0, Math.min(this._n - 1, i));
+    }
     this._hoverIndex = i;
     this.draw();
 
@@ -247,8 +316,9 @@ export class LineChart {
       this._tooltip = el('div', { class: 'chart-tooltip' });
       this.canvas.parentElement.appendChild(this._tooltip);
     }
+    const title = this._timeMode ? this._fmtTime(this.labels[i]) : (this.labels[i] ?? '');
     const rows = [
-      el('div', { class: 'chart-tooltip__title', text: this.labels[i] ?? '' }),
+      el('div', { class: 'chart-tooltip__title', text: title }),
       ...this.series
         .filter((s) => Number.isFinite(s.values[i]))
         .map((s) =>
@@ -260,8 +330,12 @@ export class LineChart {
     ];
     this._tooltip.replaceChildren(...rows);
     const tw = this._tooltip.offsetWidth;
-    const tx = x + 12 + tw > rect.width ? x - tw - 12 : x + 12;
+    const th = this._tooltip.offsetHeight;
+    let tx = e.clientX + 14;
+    let ty = e.clientY + 14;
+    if (tx + tw > window.innerWidth) tx = e.clientX - tw - 14;
+    if (ty + th > window.innerHeight) ty = e.clientY - th - 14;
     this._tooltip.style.left = `${tx}px`;
-    this._tooltip.style.top = `${Math.max(4, e.clientY - rect.top - 12)}px`;
+    this._tooltip.style.top = `${ty}px`;
   }
 }

@@ -227,6 +227,21 @@
   margin-top: var(--sp-2);
 }
 
+.form-error {
+  padding: var(--sp-3);
+  border: 1px solid var(--critical);
+  border-radius: var(--radius);
+  background: var(--critical-soft);
+  color: var(--critical);
+  font-size: 0.9rem;
+  margin-top: var(--sp-3);
+}
+
+.form-error:focus {
+  outline: 2px solid var(--critical);
+  outline-offset: 2px;
+}
+
 /* --- Tables ---------------------------------------------------------------- */
 
 .table-wrap {
@@ -492,7 +507,7 @@
 }
 
 .chart-tooltip {
-  position: absolute;
+  position: fixed;
   z-index: 10;
   pointer-events: none;
   min-width: 120px;
@@ -526,22 +541,25 @@
    Navbar
    ============================================================================ */
 
-.navbar {
-  position: sticky;
+/* Topbar fija a lo ancho (marca + tema + acciones de acceso/perfil). */
+.topbar {
+  position: fixed;
   top: 0;
-  z-index: 500;
+  left: 0;
+  right: 0;
+  height: var(--topbar-h);
+  z-index: 700;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
   box-shadow: var(--shadow-sm);
 }
 
-.navbar__top {
+.topbar__inner {
+  height: 100%;
+  padding: 0 var(--sp-4);
   display: flex;
   align-items: center;
-  gap: var(--sp-4);
-  padding: var(--sp-3) var(--sp-5);
-  max-width: 1200px;
-  margin: 0 auto;
+  gap: var(--sp-3);
 }
 
 .brand {
@@ -592,6 +610,24 @@
   gap: var(--sp-3);
   flex-wrap: wrap;
   justify-content: flex-end;
+}
+
+/* Grupo de acciones (acceso/registro o perfil/salir) dentro de la fila superior. */
+.navbar__group {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+.nav-link .icon {
+  display: inline-flex;
+  flex: none;
+  line-height: 0;
+}
+
+.nav-link .icon svg {
+  display: block;
 }
 
 .device-select-wrap {
@@ -772,15 +808,29 @@
   color: var(--text);
 }
 
-/* Nav links */
-.navbar__nav {
+/* Sidebar fija a la izquierda, bajo la topbar: navegación vertical por vista. */
+.sidebar {
+  position: fixed;
+  top: var(--topbar-h);
+  left: 0;
+  bottom: 0;
+  width: var(--sidebar-w);
+  z-index: 600;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: var(--sp-4) var(--sp-3);
+  overflow-y: auto;
+}
+
+.sidebar__nav {
   display: flex;
+  flex-direction: column;
   gap: var(--sp-1);
-  padding: 0 var(--sp-4) var(--sp-3);
-  max-width: 1200px;
-  margin: 0 auto;
-  overflow-x: auto;
-  scrollbar-width: thin;
+}
+
+.sidebar__nav .nav-link {
+  width: 100%;
+  padding: 0.6em 0.75em;
 }
 
 .nav-link {
@@ -814,22 +864,23 @@
 /* --- Responsive ------------------------------------------------------------ */
 
 @media (max-width: 860px) {
-  .navbar__top {
-    flex-wrap: wrap;
+  body.has-sidebar {
+    padding-left: 0;
   }
 
   .menu-toggle {
     display: inline-flex;
   }
 
-  .navbar__nav {
-    display: none;
-    flex-direction: column;
-    padding: 0 var(--sp-4) var(--sp-4);
+  /* El sidebar pasa a ser un panel deslizante (off-canvas). */
+  .sidebar {
+    transform: translateX(-100%);
+    transition: transform var(--transition);
+    box-shadow: var(--shadow-lg);
   }
 
-  .navbar__nav.open {
-    display: flex;
+  .sidebar.open {
+    transform: translateX(0);
   }
 
   .user-badge__meta {

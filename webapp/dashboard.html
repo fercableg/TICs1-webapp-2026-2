@@ -53,6 +53,33 @@
         </div>
       </div>
 
+      <section class="card" id="dash-map-card">
+        <header class="card__header"><h2>Mapa de presión</h2></header>
+        <div class="card__body">
+          <p class="muted">Distribución de presión actual sobre el colchón (cabecera arriba, pies abajo). Postura detectada: <strong id="dash-map-posture">—</strong></p>
+          <div class="bed-map">
+            <div class="bed-map__left">
+              <span class="bed-map__edge bed-map__edge--head">Cabecera</span>
+              <div class="bed-map__body" id="dash-bed-map-body">
+                <svg class="bed-map__figure" viewBox="0 0 200 350" aria-hidden="true">
+                  <circle cx="100" cy="24" r="18"></circle>
+                  <rect x="62" y="46" width="76" height="126" rx="14"></rect>
+                  <rect x="66" y="178" width="22" height="146" rx="11"></rect>
+                  <rect x="112" y="178" width="22" height="146" rx="11"></rect>
+                </svg>
+              </div>
+              <span class="bed-map__edge bed-map__edge--feet">Pies</span>
+              <div class="legend" aria-hidden="true">
+                <span class="legend__label">Baja presión</span>
+                <span class="legend__bar"></span>
+                <span class="legend__label">Alta presión</span>
+              </div>
+            </div>
+            <div class="bed-map__sensors" id="dash-sensor-list"></div>
+          </div>
+        </div>
+      </section>
+
       <div class="grid grid--2">
         <section class="card">
           <header class="card__header"><h2>Tendencia de presión</h2></header>
@@ -67,7 +94,7 @@
         </section>
       </div>
 
-      <div class="grid grid--2">
+      <div class="grid grid--2" id="dash-climate-grid">
         <section class="card">
           <header class="card__header"><h2>Temperatura (°C)</h2></header>
           <div class="card__body"><canvas id="dash-temp-chart" class="chart" style="height:150px"></canvas></div>
@@ -77,23 +104,6 @@
           <div class="card__body"><canvas id="dash-hum-chart" class="chart" style="height:150px"></canvas></div>
         </section>
       </div>
-
-      <section class="card">
-        <header class="card__header"><h2>Intervalo de sondeo</h2></header>
-        <div class="card__body">
-          <div class="inline-control">
-            <span>Actualizar cada</span>
-            <select id="dash-poll" class="select" aria-label="Intervalo de sondeo">
-              <option value="2">2 s</option>
-              <option value="3">3 s</option>
-              <option value="4">4 s</option>
-              <option value="5">5 s</option>
-              <option value="10">10 s</option>
-            </select>
-            <span class="muted">(el panel se refresca automáticamente)</span>
-          </div>
-        </div>
-      </section>
     </div>
   </main>
 

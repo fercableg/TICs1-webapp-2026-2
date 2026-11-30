@@ -144,6 +144,10 @@ const DB = (() => {
       alerts,
       settings,
       last_seen: d.online ? anchor : anchor - d.lastSeenAgoMs,
+      // Estado de alarma local (buzzer+LED) derivado de las alertas activas no-info.
+      alarm_active: d.alerts.some((a) => a.active && a.severity !== 'info'),
+      alarm_type: (d.alerts.find((a) => a.active && a.severity !== 'info')?.type) ?? null,
+      alarm_ts: anchor - 20 * MIN,
       phase: Math.random() * Math.PI * 2,
       tick: 0,
       _history: null,
@@ -213,7 +217,25 @@ export async function listDevices() {
     last_seen: d.last_seen,
     online: d.online,
     empty: d.empty,
+    alarm_active: d.alarm_active,
+    alarm_type: d.alarm_type,
+    alarm_ts: d.alarm_ts,
   }));
+}
+
+export async function updateDevice(deviceId, patch) {
+  const device = find(deviceId);
+  Object.assign(device, patch);
+  return {
+    id: device.id,
+    name: device.name,
+    last_seen: device.last_seen,
+    online: device.online,
+    empty: device.empty,
+    alarm_active: device.alarm_active,
+    alarm_type: device.alarm_type,
+    alarm_ts: device.alarm_ts,
+  };
 }
 
 export async function getReadings(deviceId, { limit = 200 } = {}) {

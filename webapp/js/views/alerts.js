@@ -82,8 +82,19 @@ export function init(root) {
     try {
       await api.ackAlert(alert.id, user?.username || 'admin');
       toast('Alerta confirmada.', 'success');
-      poller.pollNow(); // refresca las alertas activas en el store
-      loadResolved();    // la mueve al tab de resueltas de inmediato
+      await poller.pollNow(); // refresca las alertas activas en el store
+      loadResolved();         // la mueve al tab de resueltas de inmediato
+
+      // Si ya no quedan alertas críticas/graves activas, apaga el indicador de
+      // alarma del dispositivo (buzzer/LED). Es best-effort: el ESP32 vuelve a
+      // encenderlo si la condición persiste en el siguiente ciclo.
+      const remaining = (getState().alerts || [])
+        .filter((a) => a.severity === 'critical' || a.severity === 'warning');
+      const deviceId = getState().deviceId;
+      if (!remaining.length && deviceId) {
+        api.updateDevice(deviceId, { alarm_active: false, alarm_type: null, alarm_ts: null })
+          .catch(() => { /* ignorar: no es crítico */ });
+      }
     } catch (err) {
       toast(`No se pudo confirmar: ${err.message}`, 'error');
     }

@@ -77,7 +77,7 @@ create table if not exists public.settings (
   confirm_min            int  not null default 10,
   alert_min              int  not null default 120,
   sample_rate_s          int  not null default 4,
-  tx_interval_s          int  not null default 60,
+  tx_interval_s          int  not null default 5,
   reposition_interval_min int not null default 120,
   updated_at             timestamptz default now()
 );

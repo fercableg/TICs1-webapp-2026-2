@@ -7,7 +7,7 @@
   <meta name="description" content="Panel de control en vivo del colchón seleccionado." />
   <title>Panel · Monitoreo de Colchón Inteligente</title>
   <script src="js/theme-init.js"></script>
-  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="favicon.png" type="image/png" />
   <link rel="stylesheet" href="css/tokens.css" />
   <link rel="stylesheet" href="css/base.css" />
   <link rel="stylesheet" href="css/components.css" />
@@ -25,33 +25,31 @@
 
       <div id="dash-status" class="status-banner" hidden></div>
 
-      <div class="stat-grid">
-        <div class="stat-card">
-          <div class="stat-card__label">Postura actual</div>
-          <div class="stat-card__value"><span id="dash-posture" class="badge badge--posture">—</span></div>
-          <div class="stat-card__icon" aria-hidden="true">🛏️</div>
+      <section class="card" id="dash-position-card">
+        <header class="card__header"><h2>Estado de posición</h2></header>
+        <div class="card__body">
+          <div class="position-status">
+            <div class="position-status__now">
+              <span class="position-status__label">Posición actual</span>
+              <span id="dash-pos-now" class="badge badge--posture badge--lg">—</span>
+            </div>
+            <div class="position-status__grid">
+              <div class="position-status__item">
+                <span class="position-status__label">Tiempo en esta posición</span>
+                <strong id="dash-pos-time">—</strong>
+              </div>
+              <div class="position-status__item">
+                <span class="position-status__label">Próxima posición</span>
+                <span id="dash-pos-next" class="badge badge--posture">—</span>
+              </div>
+              <div class="position-status__item">
+                <span class="position-status__label">Cambiar en</span>
+                <strong id="dash-pos-countdown">—</strong>
+              </div>
+            </div>
+          </div>
         </div>
-        <div class="stat-card">
-          <div class="stat-card__label">Temperatura</div>
-          <div class="stat-card__value"><strong id="dash-temp">—</strong><span class="stat-card__unit">°C</span></div>
-          <div class="stat-card__icon" aria-hidden="true">🌡️</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-card__label">Humedad</div>
-          <div class="stat-card__value"><strong id="dash-hum">—</strong><span class="stat-card__unit">%</span></div>
-          <div class="stat-card__icon" aria-hidden="true">💧</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-card__label">Presión total</div>
-          <div class="stat-card__value"><strong id="dash-total">—</strong></div>
-          <div class="stat-card__icon" aria-hidden="true">⚖️</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-card__label">Última lectura</div>
-          <div class="stat-card__value"><strong id="dash-seen">—</strong></div>
-          <div class="stat-card__icon" aria-hidden="true">📡</div>
-        </div>
-      </div>
+      </section>
 
       <section class="card" id="dash-map-card">
         <header class="card__header"><h2>Mapa de presión</h2></header>

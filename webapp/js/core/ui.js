@@ -3,6 +3,7 @@
 // ============================================================================
 
 import { el } from './dom.js';
+import { icon } from './icons.js';
 
 let toastRoot = null;
 let bannerRoot = null;
@@ -38,7 +39,7 @@ export function showNetworkBanner(message, onRetry) {
   if (!bannerRoot) initUI();
   bannerRoot.replaceChildren(
     el('div', { class: 'banner banner--error', role: 'alert' },
-      el('span', { class: 'banner__icon', text: '⚠' }),
+      el('span', { class: 'banner__icon', 'aria-hidden': 'true' }, icon('alert', 16)),
       el('span', { class: 'banner__msg', text: message }),
       el('button', {
         class: 'banner__retry',
@@ -50,9 +51,8 @@ export function showNetworkBanner(message, onRetry) {
         class: 'banner__close',
         type: 'button',
         'aria-label': 'Cerrar',
-        text: '✕',
         onclick: hideNetworkBanner,
-      }),
+      }, icon('x', 14)),
     ),
   );
   bannerVisible = true;

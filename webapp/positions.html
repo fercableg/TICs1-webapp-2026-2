@@ -7,7 +7,7 @@
   <meta name="description" content="Registro de cambios de posición detectados o registrados por el cuidador." />
   <title>Posiciones · Monitoreo de Colchón Inteligente</title>
   <script src="js/theme-init.js"></script>
-  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="favicon.png" type="image/png" />
   <link rel="stylesheet" href="css/tokens.css" />
   <link rel="stylesheet" href="css/base.css" />
   <link rel="stylesheet" href="css/components.css" />
@@ -20,14 +20,13 @@
     <div class="page">
       <div class="page-header">
         <h1>Posiciones</h1>
-        <p class="page-subtitle">Registro de cambios de postura detectados o registrados por el cuidador.</p>
+        <p class="page-subtitle">Registro de cambios de postura y rotación recomendada.</p>
       </div>
 
       <section class="card">
-        <header class="card__header"><h2>Registrar cambio de posición</h2></header>
+        <header class="card__header"><h2>Próxima posición recomendada</h2></header>
         <div class="card__body">
-          <div id="positions-chips" class="chip-group"></div>
-          <p class="muted">Registra manualmente un cambio de posición (se guarda con fuente «Cuidador»).</p>
+          <div id="position-predictor"></div>
         </div>
       </section>
 
@@ -46,6 +45,13 @@
               <tbody id="positions-body"></tbody>
             </table>
           </div>
+        </div>
+      </section>
+
+      <section class="card" id="positions-settings-card">
+        <header class="card__header"><h2>Configuración del dispositivo</h2></header>
+        <div class="card__body">
+          <div id="settings-form"></div>
         </div>
       </section>
     </div>

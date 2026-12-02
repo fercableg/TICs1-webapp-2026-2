@@ -7,6 +7,7 @@
 import { getSession, updateProfile, DEMO_USERS } from '../services/auth.js';
 import { getState, setState } from '../services/store.js';
 import { toast } from '../core/ui.js';
+import { icon } from '../core/icons.js';
 
 // Lee una imagen y la reduce a un avatar cuadrado (data URL) para que quepa en
 // localStorage sin inflar la cuota.
@@ -52,6 +53,9 @@ export function init(root) {
   const emailInput = root.querySelector('#profile-email');
   const errorEl = root.querySelector('#profile-error');
   const form = root.querySelector('#profile-form');
+
+  // Placeholder de foto: SVG inline en vez del emoji 👤.
+  placeholder.replaceChildren(icon('user', 26));
 
   nameInput.value = user?.name ?? '';
   userInput.value = user?.username ?? '';

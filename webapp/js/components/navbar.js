@@ -25,7 +25,6 @@ const LINKS = [
   { file: 'positions.html', label: 'Posiciones', icon: 'positions' },
   { file: 'alerts.html', label: 'Alertas', icon: 'bell' },
   { file: 'history.html', label: 'Historial', icon: 'clock' },
-  { file: 'settings.html', label: 'Ajustes', icon: 'settings', adminOnly: true },
   { file: 'apis.html', label: 'APIs', icon: 'code' },
   { file: 'manual.html', label: 'Manual', icon: 'book' },
   { file: 'contact.html', label: 'Contacto', icon: 'mail' },
@@ -38,15 +37,15 @@ function currentPage() {
 
 function buildBrand() {
   return el('a', { class: 'brand brand--link', href: 'index.html', title: 'Ir al inicio' },
-    el('span', { class: 'brand__logo', 'aria-hidden': 'true', text: '🛏️' }),
+    el('img', { class: 'brand__logo', src: 'assets/brand/bedsense-mark.png', alt: '', width: '34', height: '34' }),
     el('div', { class: 'brand__text' },
       el('strong', { text: CONFIG.APP_BRAND }),
       el('small', { text: CONFIG.APP_NAME })),
   );
 }
 
-// Interruptor de tema (claro/oscuro) con emoji indicador (☀️/🌙). Siempre
-// visible en la topbar, de modo que el modo nocturno sea global.
+// Interruptor de tema (claro/oscuro) con icono SVG (sol/luna). Siempre visible
+// en la topbar, de modo que el modo nocturno sea global.
 function buildThemeToggle() {
   const themeIcon = el('span', { class: 'theme-control__icon', 'aria-hidden': 'true' });
   const input = el('input', {
@@ -62,7 +61,7 @@ function buildThemeToggle() {
   function sync() {
     const dark = currentTheme() === 'dark';
     input.checked = dark;
-    themeIcon.textContent = dark ? '🌙' : '☀️';
+    themeIcon.replaceChildren(icon(dark ? 'moon' : 'sun', 18));
   }
 
   const label = el('label', {
@@ -88,12 +87,11 @@ export function renderNavbar(container) {
     'aria-label': 'Abrir menú',
     'aria-expanded': 'false',
     'aria-controls': 'nav-links',
-    text: '☰',
     onclick: () => {
       const open = sidebar.classList.toggle('open');
       menuToggle.setAttribute('aria-expanded', String(!!open));
     },
-  });
+  }, icon('menu', 18));
 
   const sidebar = el('aside', { class: 'sidebar' }, nav);
 

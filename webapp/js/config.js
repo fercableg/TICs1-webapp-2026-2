@@ -16,9 +16,16 @@ export const CONFIG = {
   // Runtime defaults.
   DEFAULT_DEVICE_ID: 'esp32-001',
   DEFAULT_POLL_INTERVAL_MS: 1000, // 1 s — datos lo antes posible.
-  CONNECTION_STALE_MS: 15000,     // last-reading age considered "stale".
+  CONNECTION_STALE_MS: 30000,     // 30 s: tolera un envío que se retrase por
+                                  // TLS/red sin marcar un falso "Desconectado".
   HISTORY_PAGE_SIZE: 500,
   CHART_WINDOW_MS: 300000,        // ventana del eje X en las gráficas (5 min).
+
+  // Duración de la rotación en la DEMO (1 minuto). La tarjeta "Estado de
+  // posición" del panel cuenta hacia atrás con este valor (no con el umbral
+  // real de 2 h de FIRMWARE.REPOSITION_MIN), para poder ver el ciclo completo
+  // de reposicionamiento en una demostración corta.
+  DEMO_REPOSITION_MS: 60 * 1000,
 
   // UI — selector de dispositivo (colchón) en la barra superior. Con un único
   // dispositivo desplegado se oculta; actívalo cuando el proyecto escale a
@@ -35,7 +42,8 @@ export const CONFIG = {
     DELTA_TEMP_C: 1.5,          // DELTA_TEMP: °C change → pressure alert.
     CONFIRM_MIN: 10,            // T_CONFIRMAR: minutes to confirm a posture.
     ALERT_MIN: 120,             // T_ALERTA: minutes before stationary alert (2 h).
-    TX_INTERVAL_S: 60,          // TX_INTERVAL: seconds between ESP32 uploads.
+    TX_INTERVAL_S: 5,           // TX_INTERVAL: seconds between ESP32 uploads
+                                //   (demo "tiempo real"; floor físico del DHT11 ~2 s).
     REPOSITION_MIN: 120,        // T_REPOSICION: minutes between recommended turns.
   },
 
@@ -64,13 +72,27 @@ export const SENSORS = [
 export const SENSOR_KEYS = SENSORS.map((s) => s.key); // ['p1' .. 'p6']
 
 // Human-facing posture catalogue (internal keys → Spanish labels).
+// Nota: "boca abajo" (prono) se eliminó por ser poco habitual en el contexto
+// de reposicionamiento; quedan las 3 posturas en cama + "fuera de cama".
 export const POSTURES = {
   supina: 'Boca arriba',
-  prono: 'Boca abajo',
   lateral_izq: 'Lado izquierdo',
   lateral_der: 'Lado derecho',
   fuera_cama: 'Fuera de cama',
 };
+
+// Secuencia de rotación recomendada para las 3 posturas en cama. Orden fijo:
+// lado derecho → boca arriba → lado izquierdo → (vuelve al derecho). La usan el
+// panel (próxima posición) y el módulo predictor de la vista Posiciones.
+export const ROTATION_SEQUENCE = ['lateral_der', 'supina', 'lateral_izq'];
+
+// Devuelve la siguiente postura en la rotación; si la posición no está en la
+// secuencia (p. ej. "fuera_cama"), devuelve la primera.
+export function nextPosture(position) {
+  const i = ROTATION_SEQUENCE.indexOf(position);
+  if (i < 0) return ROTATION_SEQUENCE[0];
+  return ROTATION_SEQUENCE[(i + 1) % ROTATION_SEQUENCE.length];
+}
 
 // Event source labels.
 export const SOURCES = {

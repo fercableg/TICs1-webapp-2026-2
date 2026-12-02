@@ -5,6 +5,7 @@
 
 import { el } from '../core/dom.js';
 import { SEVERITIES, POSTURES } from '../config.js';
+import { icon } from '../core/icons.js';
 
 export function pageHeader(title, subtitle) {
   return el('div', { class: 'page-header' },
@@ -14,7 +15,7 @@ export function pageHeader(title, subtitle) {
 
 export function emptyState(message, actionLabel, onAction) {
   return el('div', { class: 'empty-state' },
-    el('div', { class: 'empty-state__icon', 'aria-hidden': 'true', text: '🗒️' }),
+    el('div', { class: 'empty-state__icon', 'aria-hidden': 'true' }, icon('inbox', 26)),
     el('p', { text: message }),
     actionLabel
       ? el('button', { class: 'btn btn--primary', type: 'button', text: actionLabel, onclick: onAction })

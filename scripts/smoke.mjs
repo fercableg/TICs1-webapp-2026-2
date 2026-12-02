@@ -22,7 +22,7 @@ import { strict as assert } from 'node:assert';
 
 // --- 1. Import every module ---------------------------------------------------
 // Static imports: any import-time failure aborts here with a clear stack.
-import { CONFIG, POSTURES, SEVERITIES, SOURCES, SENSORS, SENSOR_KEYS } from '../webapp/js/config.js';
+import { CONFIG, POSTURES, SEVERITIES, SOURCES, SENSORS, SENSOR_KEYS, ROTATION_SEQUENCE, nextPosture } from '../webapp/js/config.js';
 import * as utils from '../webapp/js/core/utils.js';
 import * as dom from '../webapp/js/core/dom.js';
 import * as store from '../webapp/js/services/store.js';
@@ -51,7 +51,6 @@ import * as vApis from '../webapp/js/views/apis.js';
 import * as vManual from '../webapp/js/views/manual.js';
 import * as vContact from '../webapp/js/views/contact.js';
 import * as vAbout from '../webapp/js/views/about.js';
-import * as vSettings from '../webapp/js/views/settings.js';
 
 // El smoke test ejercita SIEMPRE el backend simulado a través de apiClient, para
 // poder correr offline en CI sin depender del flag desplegado en config.js
@@ -63,7 +62,7 @@ const IMPORTED = [
   'mockData', 'apiClient', 'poller', 'navbar', 'icons', 'helpers', 'settingsForm',
   'authCard', 'landing', 'login', 'registro', 'profile', 'dashboard',
   'monitoreo', 'positions', 'alerts', 'history', 'apis', 'manual',
-  'contact', 'about', 'settings',
+  'contact', 'about',
 ];
 
 // --- Test harness -------------------------------------------------------------
@@ -97,12 +96,12 @@ console.log('Smoke test — Monitoreo de Colchón Inteligente\n');
 
 console.log(`[1] Module imports (${IMPORTED.length})`);
 check(`all ${IMPORTED.length} modules imported`, () => {
-  assert.ok(IMPORTED.length === 30, 'expected 30 modules');
+  assert.ok(IMPORTED.length === 29, 'expected 29 modules');
   assert.equal(typeof CONFIG, 'object');
   assert.equal(typeof vDashboard.init, 'function');
   assert.equal(typeof vMonitoreo.init, 'function');
+  assert.equal(typeof vPositions.init, 'function');
   assert.equal(typeof vApis.init, 'function');
-  assert.equal(typeof vSettings.init, 'function');
 });
 
 console.log('\n[2] config');
@@ -111,7 +110,7 @@ check('firmware constants present', () => {
   assert.equal(CONFIG.FIRMWARE.ADC_MAX, 4095);
   assert.equal(CONFIG.FIRMWARE.EMPTY_BED_MIN_WEIGHT, 300);
   assert.equal(CONFIG.FIRMWARE.ALERT_MIN, 120);
-  assert.equal(CONFIG.FIRMWARE.TX_INTERVAL_S, 60);
+  assert.equal(CONFIG.FIRMWARE.TX_INTERVAL_S, 5);
   assert.equal(CONFIG.FIRMWARE.REPOSITION_MIN, 120);
 });
 check('sensor catalogue has 6 zones (Fase 2)', () => {
@@ -119,7 +118,18 @@ check('sensor catalogue has 6 zones (Fase 2)', () => {
   assert.equal(SENSOR_KEYS.length, 6);
   assert.deepEqual(SENSOR_KEYS, ['p1', 'p2', 'p3', 'p4', 'p5', 'p6']);
 });
-check('posture catalogue has 5 entries', () => assert.equal(Object.keys(POSTURES).length, 5));
+check('posture catalogue has 4 entries (sin boca abajo)', () => {
+  assert.equal(Object.keys(POSTURES).length, 4);
+  assert.equal(POSTURES.prono, undefined);
+});
+check('rotation sequence orders the 3 in-bed postures', () => {
+  assert.deepEqual(ROTATION_SEQUENCE, ['lateral_der', 'supina', 'lateral_izq']);
+  assert.equal(nextPosture('lateral_der'), 'supina');
+  assert.equal(nextPosture('supina'), 'lateral_izq');
+  assert.equal(nextPosture('lateral_izq'), 'lateral_der');
+  assert.equal(nextPosture('fuera_cama'), 'lateral_der');
+});
+check('demo reposition interval is 1 minute', () => assert.equal(CONFIG.DEMO_REPOSITION_MS, 60 * 1000));
 check('severity catalogue has 3 entries', () => assert.equal(Object.keys(SEVERITIES).length, 3));
 check('source catalogue has 2 entries', () => assert.equal(Object.keys(SOURCES).length, 2));
 
@@ -140,6 +150,15 @@ check('totalPressure ignores out-of-range channels', () => {
 check('clamp bounds values', () => {
   assert.equal(utils.clamp(150, 0, 100), 100);
   assert.equal(utils.clamp(-5, 0, 100), 0);
+});
+check('fmtDuration renders m:ss', () => {
+  assert.equal(utils.fmtDuration(0), '0:00');
+  assert.equal(utils.fmtDuration(1000), '0:01');
+  assert.equal(utils.fmtDuration(59000), '0:59');
+  assert.equal(utils.fmtDuration(60000), '1:00');
+  assert.equal(utils.fmtDuration(3599000), '59:59');
+  assert.equal(utils.fmtDuration(-1), '—');
+  assert.equal(utils.fmtDuration(null), '—');
 });
 check('esc escapes HTML', () => {
   assert.equal(utils.esc('<script>alert("x")</script>'), '&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;');

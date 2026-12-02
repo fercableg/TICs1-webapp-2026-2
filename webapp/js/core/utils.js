@@ -52,6 +52,16 @@ export function fmtTime(ms) {
   return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
 
+// Duración en formato m:ss (o 0:ss). Se usa para "tiempo en posición" y el
+// contador hacia el siguiente cambio de posición.
+export function fmtDuration(ms) {
+  if (ms == null || !Number.isFinite(ms) || ms < 0) return '—';
+  const total = Math.floor(ms / 1000);
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return `${m}:${pad(s)}`;
+}
+
 export function timeAgo(ms, now = Date.now()) {
   if (!ms) return '—';
   const s = Math.max(0, Math.floor((now - ms) / 1000));

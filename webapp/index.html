@@ -7,7 +7,7 @@
   <meta name="description" content="Bed sense — capa inteligente de monitoreo para la prevención de lesiones por presión (LPP)." />
   <title>Bed sense · Monitoreo de Colchón Inteligente</title>
   <script src="js/theme-init.js"></script>
-  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="favicon.png" type="image/png" />
   <link rel="stylesheet" href="css/tokens.css" />
   <link rel="stylesheet" href="css/base.css" />
   <link rel="stylesheet" href="css/components.css" />
@@ -27,30 +27,29 @@
             <h1 class="landing-hero__title">Monitoreo de Colchón Inteligente</h1>
             <p class="landing-hero__subtitle">Capa inteligente para la prevención de lesiones por presión (LPP): monitoreo continuo de presión, temperatura y humedad con alertas y recordatorios de cambio de posición.</p>
             <div class="landing-hero__actions">
-              <a class="btn btn--primary" href="login.html">Iniciar sesión</a>
-              <a class="btn btn--outline" href="registro.html">Registrarse</a>
-              <a class="btn btn--ghost" href="#como-funciona">Ver cómo funciona</a>
+              <a class="btn btn--primary" href="login.html" data-auth-cta>Iniciar sesión</a>
+              <a class="btn btn--outline" href="registro.html" data-auth-cta>Registrarse</a>
             </div>
           </div>
 
-          <div class="hero-anim" aria-hidden="true">
-            <div class="hero-bed">
-              <div class="hero-bed__body">
-                <span class="hero-bed__head">Cabecera</span>
-                <span class="hero-bed__feet">Pies</span>
+          <div class="landing-map" aria-hidden="true">
+            <div class="bed-map__left">
+              <span class="bed-map__edge bed-map__edge--head">Cabecera</span>
+              <div class="bed-map__body" id="landing-bed-map-body">
+                <svg class="bed-map__figure" viewBox="0 0 200 350" aria-hidden="true">
+                  <circle cx="100" cy="24" r="18"></circle>
+                  <rect x="62" y="46" width="76" height="126" rx="14"></rect>
+                  <rect x="66" y="178" width="22" height="146" rx="11"></rect>
+                  <rect x="112" y="178" width="22" height="146" rx="11"></rect>
+                </svg>
+                <!-- Las 6 celdas de presión se inyectan desde landing.js (SENSORS). -->
               </div>
-              <!-- Los 6 puntos de presión se inyectan desde landing.js (SENSORS). -->
-            </div>
-            <div class="hero-monitor">
-              <div class="hero-monitor__chart">
-                <span class="eq-bar" style="--d:0s"></span>
-                <span class="eq-bar" style="--d:.15s"></span>
-                <span class="eq-bar" style="--d:.3s"></span>
-                <span class="eq-bar" style="--d:.45s"></span>
-                <span class="eq-bar" style="--d:.6s"></span>
-                <span class="eq-bar" style="--d:.75s"></span>
+              <span class="bed-map__edge bed-map__edge--feet">Pies</span>
+              <div class="legend" aria-hidden="true">
+                <span class="legend__label">Baja presión</span>
+                <span class="legend__bar"></span>
+                <span class="legend__label">Alta presión</span>
               </div>
-              <div class="hero-monitor__label">Datos en tiempo real</div>
             </div>
           </div>
         </div>
@@ -131,18 +130,6 @@
             <li>Cinthya Fuentealba Bravo — Aplicación y comunicaciones</li>
             <li>Gonzalo Letelier Muñoz — Hardware y sensores</li>
           </ul>
-        </div>
-      </section>
-
-      <!-- Llamada a la acción -->
-      <section class="landing-section landing-section--auth" id="auth">
-        <div class="landing-container landing-auth">
-          <h2 class="landing-section__title">¿Listo para comenzar?</h2>
-          <p class="muted">Inicia sesión o crea una cuenta para acceder al monitoreo.</p>
-          <div class="landing-hero__actions">
-            <a class="btn btn--primary" href="login.html">Iniciar sesión</a>
-            <a class="btn btn--outline" href="registro.html">Registrarse</a>
-          </div>
         </div>
       </section>
 

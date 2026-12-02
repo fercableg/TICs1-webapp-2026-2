@@ -16,10 +16,13 @@
   --border: #e2e8f0;
   --border-strong: #cbd5e1;
 
-  --accent: #2563eb;
-  --accent-hover: #1d4ed8;
-  --accent-soft: #dbeafe;
+  /* Marca: azul oscuro (principal) + celeste (secundario), alineado con el logo. */
+  --accent: #0b3a66;          /* azul oscuro (primario) */
+  --accent-hover: #082c4d;
+  --accent-soft: #e0eef8;
   --accent-contrast: #ffffff;
+  --celeste: #6db3e8;         /* celeste (secundario) */
+  --celeste-soft: #e4f3fb;
 
   --critical: #dc2626;
   --critical-soft: #fee2e2;
@@ -77,10 +80,12 @@
   --border: #253147;
   --border-strong: #3b4a63;
 
-  --accent: #3b82f6;
-  --accent-hover: #60a5fa;
-  --accent-soft: #1e3a5f;
-  --accent-contrast: #ffffff;
+  --accent: #6db3e8;          /* en oscuro, el celeste pasa a ser el acento visible */
+  --accent-hover: #8ec7ef;
+  --accent-soft: #14314a;
+  --accent-contrast: #081726;
+  --celeste: #5db3e8;
+  --celeste-soft: #14304a;
 
   --critical: #f87171;
   --critical-soft: #3f1d1d;

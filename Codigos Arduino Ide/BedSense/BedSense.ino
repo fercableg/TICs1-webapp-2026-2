@@ -6,9 +6,10 @@
 //   - Temperatura/humedad con sensor seleccionable: AHT20 (I²C, final) o
 //     DHT11/DHT22 (un solo hilo, pin 27). Se elige en TH_SENSOR más abajo.
 //   - Pantalla TFT ILI9341 (SPI) con postura, tiempo acumulado, T/H y alarmas.
-//   - Buzzer + LED locales: se activan ante una alerta y como feedback de envío.
+//   - Buzzer + LED locales: buzzer = pitido corto al cambiar de posición; LED =
+//     indicador de cama vacía (encendido solo cuando no hay nadie en la cama).
 //   - Wi-Fi + Supabase: POST a `readings`, POST a `alerts` y PATCH de `devices`
-//     para reflejar el estado de alarma (buzzer/LED) en la web.
+//     para reflejar el estado de alarma en la web.
 //   - Al arrancar lee `settings` para usar los umbrales configurados en la web
 //     (sin reflashear); si falla, usa los defaults de abajo.
 //
@@ -54,8 +55,8 @@ const int DHT_PIN = 27;   // solo si TH_SENSOR es 1 o 2
 // ---------------------------------------------------------------------------
 
 // --- Red Wi-Fi --------------------------------------------------------------
-const char* WIFI_SSID = "WiFi_Mesh-531266";
-const char* WIFI_PASS = "AkU4dt4f";
+const char* WIFI_SSID = "Galaxy Note20 Cinthya";
+const char* WIFI_PASS = "12345678";
 
 // --- Supabase (PostgREST) ----------------------------------------------------
 // Base REST. Se concatenan los recursos: /readings, /alerts, /settings, /devices
@@ -84,8 +85,8 @@ const int FSR_PINS[6] = {32, 33, 34, 35, 36, 39};
 #define TFT_MISO 19
 
 // --- Indicadores locales -----------------------------------------------------
-const int LED_STATUS = 26;   // parpadea al enviar OK / queda parpadeando en alerta
-const int BUZZER     = 25;   // pitido corto al fallar el envío / patrón en alerta
+const int LED_STATUS = 26;   // encendido solo cuando la cama está vacía
+const int BUZZER     = 25;   // pitido corto solo al cambiar de posición
 
 // --- Intervalo de envío por defecto (ms). Se sobreescribe con settings.tx_interval_s
 //     si se puede leer. 5000 = 5 s (demo "en tiempo real"). La web muestra el
@@ -127,6 +128,7 @@ WiFiClientSecure client;
 
 // Estado de postura / alarma ------------------------------------------------
 String  currentPosture   = "supina";
+bool    postureReady     = false;  // evita pitar con la postura por defecto al arrancar
 unsigned long postureStartMs = 0;
 String  activeAlarm      = "";   // "" | "empty_bed" | "stationary" | "temp_variation"
 bool    alarmStable      = false;
@@ -135,6 +137,12 @@ bool    tempBaselineSet  = false;
 unsigned long lastSend   = 0;
 unsigned long txIntervalMs = TX_INTERVAL_MS_DEFAULT;
 unsigned long lastDisplayMs = 0;  // refresca la pantalla ~1 vez/seg (reloj)
+
+// Última lectura T/H válida: si el DHT11 falla un muestreo (NaN por leer antes
+// de su mínimo de ~2 s, o por ruido), se reenvía el último valor bueno en vez
+// de -999/-1, para que la web no muestre huecos.
+float lastTemp = -999.0f;
+float lastHum  = -1.0f;
 
 // ---------------------------------------------------------------------------
 // Wi-Fi
@@ -223,6 +231,8 @@ int supabaseSend(const char* method, const String& resource, const String& body,
   client.setInsecure(); // no verifica el certificado (OK para proyecto académico)
 
   HTTPClient http;
+  http.setReuse(true); // mantiene el socket TLS/TCP abierto entre envíos:
+                       // evita re-hacer el handshake TLS (~2-5 s) en cada POST.
   http.begin(client, url);
   http.addHeader("apikey", SUPABASE_KEY);
   http.addHeader("Authorization", String("Bearer ") + SUPABASE_KEY);
@@ -365,10 +375,8 @@ void activarAlarma(String tipo) {
   activeAlarm = tipo;
   Serial.printf("🔔 ALERTA activada: %s\n", tipo.c_str());
 
-  // Pitido de aviso (patrón doble) + LED queda parpadeando (se maneja en loop).
-  buzzerPatron(3, 150, 100);
-
-  // Reflejarlo en Supabase (solo si hay red).
+  // Reflejarlo en Supabase (solo si hay red). Los actuadores locales (buzzer/LED)
+  // ya no dependen de la alarma: buzzer = cambio de posición, LED = cama vacía.
   if (WiFi.status() == WL_CONNECTED) {
     publicarAlerta(tipo);
     actualizarAlarmaDispositivo(true, tipo);
@@ -379,8 +387,6 @@ void desactivarAlarma() {
   if (activeAlarm == "") return;
   Serial.printf("🔕 ALERTA resuelta: %s\n", activeAlarm.c_str());
   activeAlarm = "";
-  digitalWrite(BUZZER, LOW);
-  digitalWrite(LED_STATUS, LOW);
 
   if (WiFi.status() == WL_CONNECTED) {
     actualizarAlarmaDispositivo(false, "");
@@ -395,7 +401,6 @@ void desactivarAlarma() {
 // Adafruit_GFX no incluye caracteres acentuados). Mismas claves que la web.
 String etiquetaPostura(String postura) {
   if (postura == "supina")      return "Boca arriba";
-  if (postura == "prono")       return "Boca abajo";
   if (postura == "lateral_izq") return "Lado izquierdo";
   if (postura == "lateral_der") return "Lado derecho";
   if (postura == "fuera_cama")  return "Fuera de cama";
@@ -538,9 +543,6 @@ void loop() {
   // Reconectar si se cayó la red.
   if (WiFi.status() != WL_CONNECTED) {
     dibujarPantalla(currentPosture, -999, -1, "offline");
-    digitalWrite(LED_STATUS, HIGH);   // LED fijo = sin conexión
-    buzzerPatron(1, 400, 0);          // aviso sonoro único
-    digitalWrite(LED_STATUS, LOW);
     conectarWiFi();
     return;
   }
@@ -551,15 +553,28 @@ void loop() {
 
   float temp = -999.0f, hum = -1.0f;
   if (!leerTH(temp, hum)) {
-    Serial.println("Error leyendo el sensor T/H. Se omiten temp/hum.");
+    // Conserva la última lectura válida para no enviar -999/-1 a la web.
+    temp = lastTemp;
+    hum  = lastHum;
+    Serial.println("Error leyendo T/H; se reenvía la última lectura válida.");
+  } else {
+    lastTemp = temp;
+    lastHum  = hum;
   }
 
   String postura = detectarPostura(p);
 
   // --- Seguimiento de postura (confirmación + tiempo acumulado) --------------
   if (postura != currentPosture) {
+    // Buzzer: pitido corto solo cuando ocurre un cambio de posición real (no con
+    // la postura por defecto del arranque).
+    if (postureReady) {
+      buzzerPatron(1, 200, 0);
+      Serial.printf("Cambio de posición: %s → %s\n", currentPosture.c_str(), postura.c_str());
+    }
     currentPosture = postura;
     postureStartMs = millis();
+    postureReady = true;
   }
   unsigned long tiempoMs = millis() - postureStartMs;
   unsigned long tiempoMin = tiempoMs / 60000UL;
@@ -586,12 +601,8 @@ void loop() {
   if (tipoAlerta != "") activarAlarma(tipoAlerta);
   else desactivarAlarma();
 
-  // --- LED parpadea si hay alarma, apagado si no ------------------------------
-  if (activeAlarm != "") {
-    digitalWrite(LED_STATUS, (millis() / 400) % 2 ? HIGH : LOW);
-  } else {
-    digitalWrite(LED_STATUS, LOW);
-  }
+  // --- LED encendido solo si la cama está vacía -------------------------------
+  digitalWrite(LED_STATUS, (postura == "fuera_cama") ? HIGH : LOW);
 
   // --- Pantalla: refresco ~1 vez/seg para que la hora avance ------------------
   if (millis() - lastDisplayMs >= 1000) {
@@ -613,12 +624,7 @@ void loop() {
   }
   Serial.printf(" | temp=%.1f C | hum=%.1f %% | postura=%s\n", temp, hum, postura.c_str());
 
-  bool ok = enviarLectura(p, temp, hum, postura);
-  if (ok) {
-    digitalWrite(LED_STATUS, HIGH);
-    delay(120);
-    digitalWrite(LED_STATUS, LOW);
-  } else {
-    buzzerPatron(1, 200, 0); // pitido corto de fallo
-  }
+  // El resultado del envío se refleja en la web (estado obsoleto / alertas); los
+  // actuadores locales ya no dan feedback de envío.
+  enviarLectura(p, temp, hum, postura);
 }

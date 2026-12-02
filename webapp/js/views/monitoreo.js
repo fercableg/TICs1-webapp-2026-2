@@ -13,7 +13,6 @@ import { LineChart } from '../core/chart.js';
 import { pressureColor, renderPressureSensorList } from './helpers.js';
 
 export function init(root) {
-  const emptyBanner = root.querySelector('#monitoreo-empty');
   const grid = root.querySelector('.sensor-grid');
   const bedMapBody = root.querySelector('#bed-map-body');
   const mapPostureLabel = root.querySelector('#map-posture-label');
@@ -57,7 +56,6 @@ export function init(root) {
     const r = st.lastReading;
     const total = r ? totalPressure(r) : 0;
     const threshold = st.settings?.empty_bed_min_weight ?? CONFIG.FIRMWARE.EMPTY_BED_MIN_WEIGHT;
-    emptyBanner.hidden = !(r && total < threshold);
 
     // Mapa de presión: postura detectada + celdas coloreadas por valor.
     const bedEmpty = !r || total < threshold;

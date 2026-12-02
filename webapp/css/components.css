@@ -139,6 +139,11 @@
   color: var(--accent);
 }
 
+.badge--lg {
+  padding: var(--sp-1) var(--sp-3);
+  font-size: 1rem;
+}
+
 .badge--source {
   background: var(--surface-2);
   color: var(--text-muted);
@@ -582,7 +587,10 @@
 }
 
 .brand__logo {
-  font-size: 1.6rem;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  object-fit: contain;
 }
 
 .brand__text {
@@ -620,13 +628,13 @@
   flex-wrap: wrap;
 }
 
-.nav-link .icon {
+.icon {
   display: inline-flex;
   flex: none;
   line-height: 0;
 }
 
-.nav-link .icon svg {
+.icon svg {
   display: block;
 }
 
@@ -696,8 +704,9 @@
 }
 
 .theme-control__icon {
-  font-size: 1rem;
-  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-muted);
 }
 
 /* Connection status */

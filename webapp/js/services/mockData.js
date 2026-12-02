@@ -18,7 +18,6 @@ import { CONFIG, SENSOR_KEYS } from '../config.js';
 //         p5=talón izq, p6=talón der). Each profile sums to ~1.0.
 const PROFILES = {
   supina:       { p1: 0.10, p2: 0.16, p3: 0.16, p4: 0.30, p5: 0.14, p6: 0.14 },
-  prono:        { p1: 0.08, p2: 0.18, p3: 0.18, p4: 0.20, p5: 0.18, p6: 0.18 },
   lateral_izq:  { p1: 0.10, p2: 0.26, p3: 0.06, p4: 0.18, p5: 0.30, p6: 0.10 },
   lateral_der:  { p1: 0.10, p2: 0.06, p3: 0.26, p4: 0.18, p5: 0.10, p6: 0.30 },
   fuera_cama:   { p1: 0.0, p2: 0.0, p3: 0.0, p4: 0.0, p5: 0.0, p6: 0.0 },

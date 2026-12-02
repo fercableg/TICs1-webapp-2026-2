@@ -175,16 +175,10 @@ async function run() {
     ok('con sesión, login → dashboard');
   } catch (err) { fail('con sesión, login → dashboard', err.message); }
 
-  try {
-    const { dom } = await dump(seed('settings.html', 'client'));
-    assert(bodyDataView(dom) === 'dashboard', `cliente en settings → dashboard, se obtuvo "${bodyDataView(dom)}"`);
-    ok('cliente en settings → dashboard');
-  } catch (err) { fail('cliente en settings → dashboard', err.message); }
-
   // --- (a)+(b) Cada página: sin errores de consola + elementos clave ---------
   const PAGES = [
     ['index.html (landing)', `${base}/index.html`, (dom) => {
-      assert((dom.match(/class="hero-dot"/g) || []).length === 6, 'se esperaban 6 .hero-dot en el mapa');
+      assert((dom.match(/data-map/g) || []).length === 6, 'se esperaban 6 celdas del mapa en el hero');
       assert((dom.match(/<li>/g) || []).length >= 6, 'la lista de sensores debería tener 6 <li>');
     }],
     ['login.html', `${base}/login.html`, (dom) => {
@@ -200,16 +194,11 @@ async function run() {
       assert(dom.includes('id="profile-name"'), 'falta #profile-name');
     }],
     ['dashboard.html', seed('dashboard.html', 'admin'), (dom) => {
-      assert(dom.includes('id="dash-posture"'), 'falta #dash-posture');
-      assert(dom.includes('class="stat-grid"'), 'falta .stat-grid');
+      assert(dom.includes('id="dash-pos-now"'), 'falta #dash-pos-now');
+      assert(dom.includes('class="position-status"'), 'falta .position-status');
       assert(dom.includes('id="dash-pressure"'), 'falta #dash-pressure');
       assert((dom.match(/data-map/g) || []).length === 6, 'se esperaban 6 celdas del mapa en el panel');
       assert((dom.match(/sensor-list__row/g) || []).length === 6, 'se esperaban 6 filas de sensores junto al mapa');
-    }],
-    ['settings.html', seed('settings.html', 'admin'), (dom) => {
-      assert(dom.includes('id="settings-form"'), 'falta #settings-form');
-      assert(dom.includes('id="patient_name"'), 'falta el campo #patient_name');
-      assert(dom.includes('id="empty_bed_min_weight"'), 'falta el campo #empty_bed_min_weight');
     }],
     ['monitoreo.html', seed('monitoreo.html', 'admin'), (dom) => {
       assert((dom.match(/data-map/g) || []).length === 6, 'se esperaban 6 celdas del mapa ([data-map])');
@@ -217,8 +206,9 @@ async function run() {
       assert((dom.match(/<canvas/g) || []).length === 6, 'se esperaban 6 <canvas> (uno por sensor)');
     }],
     ['positions.html', seed('positions.html', 'admin'), (dom) => {
-      assert(dom.includes('id="positions-chips"'), 'falta #positions-chips');
-      assert((dom.match(/type="button"/g) || []).length >= 5, 'se esperaban 5 botones de postura');
+      assert(dom.includes('id="position-predictor"'), 'falta #position-predictor');
+      assert(dom.includes('id="settings-form"'), 'falta #settings-form');
+      assert(dom.includes('id="patient_name"'), 'falta el campo #patient_name');
     }],
     ['alerts.html', seed('alerts.html', 'admin'), (dom) => {
       assert(dom.includes('id="alerts-active-body"'), 'falta #alerts-active-body');
